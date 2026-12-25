@@ -74,9 +74,12 @@ export function getTodayDateInputMax(): string {
   return `${y}-${m}-${d}`;
 }
 
+export const DEFAULT_CELEBRATION_NAME = "Ankit";
+export const DEFAULT_CELEBRATION_DATE = "2026-12-27";
+
 export function validateDateOfBirth(dateStr: string): ValidationResult {
   if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    return { valid: false, error: "Please select a valid date of birth." };
+    return { valid: false, error: "Please select a valid birthday or celebration date." };
   }
 
   const [yearStr, monthStr, dayStr] = dateStr.split("-");
@@ -97,14 +100,8 @@ export function validateDateOfBirth(dateStr: string): ValidationResult {
     return { valid: false, error: "That calendar date does not exist." };
   }
 
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (testDate.getTime() > todayStart.getTime()) {
-    return { valid: false, error: "Birth date cannot be in the future." };
-  }
-
-  if (year < 1900) {
-    return { valid: false, error: "Please enter a birth year from 1900 onward." };
+  if (year < 1900 || year > 2100) {
+    return { valid: false, error: "Please enter a year between 1900 and 2100." };
   }
 
   return { valid: true };
@@ -166,13 +163,24 @@ export function calculateBirthdayStatus(
     0,
     0
   );
+
+  // If user entered a future target celebration date (e.g. 2026-12-27 or 2027-01-15),
+  // count down directly to that exact date.
+  const exactTargetDate =
+    birthYear !== null ? new Date(birthYear, month - 1, day, 0, 0, 0, 0) : null;
+  const isFutureTargetDate =
+    exactTargetDate !== null && exactTargetDate.getTime() > todayMidnight.getTime();
+
   const thisYearCelebration = getCelebrationDateInYear(month, day, currentYear);
 
   let status: BirthdayStatus;
   let nextBirthday: Date;
   let daysSinceBirthday = 0;
 
-  if (thisYearCelebration.getTime() === todayMidnight.getTime()) {
+  if (isFutureTargetDate && exactTargetDate) {
+    status = "upcoming";
+    nextBirthday = exactTargetDate;
+  } else if (thisYearCelebration.getTime() === todayMidnight.getTime()) {
     status = "today";
     nextBirthday = getCelebrationDateInYear(month, day, currentYear + 1);
   } else if (thisYearCelebration.getTime() > todayMidnight.getTime()) {
@@ -192,12 +200,13 @@ export function calculateBirthdayStatus(
   const minutes = Math.floor((diffMs / (1000 * 60)) % 60);
   const seconds = Math.floor((diffMs / 1000) % 60);
 
-  const ageTurning =
-    birthYear !== null
+  const rawAge =
+    birthYear !== null && !isFutureTargetDate
       ? status === "today"
         ? currentYear - birthYear
         : nextBirthday.getFullYear() - birthYear
       : null;
+  const ageTurning = rawAge !== null && rawAge > 0 ? rawAge : null;
 
   const formattedNextDate = nextBirthday.toLocaleDateString("en-US", {
     month: "long",

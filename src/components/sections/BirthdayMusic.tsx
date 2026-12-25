@@ -5,13 +5,21 @@ import { motion } from "framer-motion";
 import { Music } from "lucide-react";
 import { MusicPlayerState } from "@/hooks/useMusicPlayer";
 import { MusicPlayer } from "@/components/ui/MusicPlayer";
+import { VoiceNotesSection } from "@/components/sections/VoiceNotesSection";
+
+import { PresetVoiceNote } from "@/types/birthday";
 
 interface BirthdayMusicProps {
   userName: string;
   player: MusicPlayerState;
+  presetVoiceNotes?: PresetVoiceNote[];
 }
 
-export function BirthdayMusic({ userName, player }: BirthdayMusicProps) {
+export function BirthdayMusic({
+  userName,
+  player,
+  presetVoiceNotes,
+}: BirthdayMusicProps) {
   return (
     <section
       id="music"
@@ -28,19 +36,19 @@ export function BirthdayMusic({ userName, player }: BirthdayMusicProps) {
         >
           <span className="inline-flex items-center gap-2 rounded-full border border-[var(--accent-rose)]/35 bg-[var(--accent-rose)]/10 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--accent-rose)]">
             <Music className="h-3.5 w-3.5" />
-            Celebration Melody
+            Celebration Melody &amp; Voice Notes
           </span>
 
           <h2
             id="music-heading"
             className="mt-4 font-display text-[clamp(1.85rem,4.5vw,3rem)] font-semibold leading-tight text-gradient-luxury"
           >
-            A Birthday Song Just For {userName}
+            A Birthday Song &amp; Voice Notes For {userName}
           </h2>
 
           <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--text-secondary)] sm:text-base">
-            Let this warm music-box arrangement accompany you as you explore the
-            rest of your celebration. It keeps playing smoothly while you scroll.
+            Enjoy the birthday melody smoothly while you scroll, or record and
+            listen to heartfelt voice messages.
           </p>
         </motion.div>
 
@@ -51,6 +59,11 @@ export function BirthdayMusic({ userName, player }: BirthdayMusicProps) {
           transition={{ duration: 0.6 }}
         >
           <MusicPlayer player={player} userName={userName} />
+          <VoiceNotesSection
+            userName={userName}
+            presetVoiceNotes={presetVoiceNotes}
+            onPauseBackgroundMusic={player.pause}
+          />
         </motion.div>
       </div>
     </section>

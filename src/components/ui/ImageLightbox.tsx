@@ -115,14 +115,16 @@ export function ImageLightbox({
               >
                 <Download className="h-4 w-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => onDelete(current.id)}
-                aria-label="Delete photo"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-rose-400/30 bg-rose-500/15 text-rose-200 transition hover:bg-rose-500/30 cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              {!current.isPreset && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(current.id)}
+                  aria-label="Delete photo"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-rose-400/30 bg-rose-500/15 text-rose-200 transition hover:bg-rose-500/30 cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClose}

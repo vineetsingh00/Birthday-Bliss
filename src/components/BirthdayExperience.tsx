@@ -21,6 +21,7 @@ import { FinalSurprise } from "@/components/sections/FinalSurprise";
 import { EditProfileModal } from "@/components/ui/EditProfileModal";
 import { FloatingParticles } from "@/components/ui/FloatingParticles";
 import { ShareModal } from "@/components/ui/ShareModal";
+import { PresetGalleryPhoto, PresetVoiceNote } from "@/types/birthday";
 
 const BirthdayGallery = dynamic(
   () =>
@@ -37,7 +38,15 @@ const BirthdayGallery = dynamic(
   }
 );
 
-export function BirthdayExperience() {
+interface BirthdayExperienceProps {
+  presetPhotos?: PresetGalleryPhoto[];
+  presetVoiceNotes?: PresetVoiceNote[];
+}
+
+export function BirthdayExperience({
+  presetPhotos,
+  presetVoiceNotes,
+}: BirthdayExperienceProps) {
   const {
     profile,
     theme,
@@ -193,11 +202,18 @@ export function BirthdayExperience() {
           onTransitionToMusic={handleTransitionToMusic}
         />
 
-        <BirthdayMusic userName={profile.fullName} player={musicPlayer} />
+        <BirthdayMusic
+          userName={profile.fullName}
+          player={musicPlayer}
+          presetVoiceNotes={presetVoiceNotes}
+        />
 
         <BirthdayWishes userName={profile.fullName} />
 
-        <BirthdayGallery userName={profile.fullName} />
+        <BirthdayGallery
+          userName={profile.fullName}
+          presetPhotos={presetPhotos}
+        />
 
         <FinalSurprise
           userName={profile.fullName}

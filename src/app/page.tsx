@@ -1,7 +1,14 @@
 import { Suspense } from "react";
 import { BirthdayExperience } from "@/components/BirthdayExperience";
+import {
+  getPublicGalleryPhotos,
+  getPublicVoiceNotes,
+} from "@/lib/public-media.server";
 
 export default function HomePage() {
+  const presetPhotos = getPublicGalleryPhotos();
+  const presetVoiceNotes = getPublicVoiceNotes();
+
   return (
     <Suspense
       fallback={
@@ -10,7 +17,10 @@ export default function HomePage() {
         </div>
       }
     >
-      <BirthdayExperience />
+      <BirthdayExperience
+        presetPhotos={presetPhotos}
+        presetVoiceNotes={presetVoiceNotes}
+      />
     </Suspense>
   );
 }

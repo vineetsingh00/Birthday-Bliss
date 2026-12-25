@@ -4,11 +4,16 @@ const PROFILE_KEY = "birthday_bliss_profile_v1";
 const THEME_KEY = "birthday_bliss_theme_v1";
 const CAKE_CUT_KEY = "birthday_bliss_cake_cut_v1";
 
+/**
+ * Loads the unlocked profile from LocalStorage, or returns null so first-time
+ * visitors land on the Welcome / Login page (auto-filled with Ankit & 27/12/2026).
+ */
 export function loadStoredProfile(): BirthdayProfile | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(PROFILE_KEY);
     if (!raw) return null;
+
     const parsed = JSON.parse(raw) as Partial<BirthdayProfile>;
     if (
       typeof parsed.id === "string" &&

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Disc3,
   Pause,
@@ -10,6 +10,7 @@ import {
   VolumeX,
   Music2,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
 import { MusicPlayerState } from "@/hooks/useMusicPlayer";
 import { AnimatedButton } from "@/components/ui/AnimatedButton";
@@ -20,6 +21,11 @@ interface MusicPlayerProps {
   userName: string;
 }
 
+const BAR_FACTORS = [
+  0.35, 0.55, 0.85, 0.45, 0.95, 0.65, 0.4, 0.8, 0.9, 0.55,
+  0.75, 0.95, 0.5, 0.85, 0.6, 0.9, 0.45, 0.75, 0.55, 0.35,
+];
+
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const mins = Math.floor(seconds / 60);
@@ -28,14 +34,15 @@ function formatTime(seconds: number): string {
 }
 
 export function MusicPlayer({ player, userName }: MusicPlayerProps) {
+  const prefersReduced = useReducedMotion();
   const {
     isPlaying,
     isBlocked,
+    isBuffering,
     currentTime,
     duration,
     volume,
     isMuted,
-    bars,
     error,
     play,
     togglePlay,
@@ -63,7 +70,7 @@ export function MusicPlayer({ player, userName }: MusicPlayerProps) {
             variant="gold"
             size="md"
             onClick={() => void play()}
-            className="shrink-0 w-full sm:w-auto"
+            className="w-full shrink-0 sm:w-auto"
           >
             <Play className="h-4 w-4 fill-current" />
             <span>Play Birthday Song</span>
@@ -91,9 +98,9 @@ export function MusicPlayer({ player, userName }: MusicPlayerProps) {
             }`}
           />
           <motion.div
-            animate={isPlaying ? { rotate: 360 } : { rotate: 0 }}
+            animate={isPlaying && !prefersReduced ? { rotate: 360 } : { rotate: 0 }}
             transition={
-              isPlaying
+              isPlaying && !prefersReduced
                 ? { duration: 7, repeat: Infinity, ease: "linear" }
                 : { duration: 0.4 }
             }
@@ -105,7 +112,7 @@ export function MusicPlayer({ player, userName }: MusicPlayerProps) {
           </motion.div>
         </div>
 
-        {/* Track Info + Visualizer + Controls */}
+        {/* Track Info + GPU Visualizer + Controls */}
         <div className="w-full flex-1">
           <div className="flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:text-left">
             <div>
@@ -125,17 +132,33 @@ export function MusicPlayer({ player, userName }: MusicPlayerProps) {
             </span>
           </div>
 
-          {/* Animated Music Visualizer */}
+          {/* Smooth GPU-Composited Music Visualizer (zero root re-renders) */}
           <div
             aria-hidden="true"
             className="mt-5 flex h-12 items-end justify-between gap-1 rounded-xl border border-white/10 bg-black/25 px-3 py-2"
           >
-            {bars.map((height, idx) => (
-              <div
+            {BAR_FACTORS.map((peak, idx) => (
+              <motion.div
                 key={idx}
-                className="flex-1 rounded-full transition-[height] duration-75"
+                animate={
+                  isPlaying && !prefersReduced
+                    ? {
+                        scaleY: [0.22, peak, 0.35, Math.max(0.28, peak * 0.78), 0.22],
+                      }
+                    : { scaleY: 0.18 }
+                }
+                transition={
+                  isPlaying && !prefersReduced
+                    ? {
+                        duration: 0.85 + (idx % 5) * 0.14,
+                        delay: idx * 0.04,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }
+                    : { duration: 0.25 }
+                }
+                className="h-full flex-1 origin-bottom rounded-full"
                 style={{
-                  height: `${Math.round(height * 100)}%`,
                   background:
                     idx % 3 === 0
                       ? "var(--accent-gold)"
@@ -173,7 +196,12 @@ export function MusicPlayer({ player, userName }: MusicPlayerProps) {
               aria-label={isPlaying ? "Pause birthday song" : "Play birthday song"}
               className="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-rose)] px-6 py-2.5 text-sm font-medium text-white shadow-lg transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-[var(--accent-gold)] cursor-pointer"
             >
-              {isPlaying ? (
+              {isBuffering ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Loading...</span>
+                </>
+              ) : isPlaying ? (
                 <>
                   <Pause className="h-4 w-4 fill-current" />
                   <span>Pause</span>

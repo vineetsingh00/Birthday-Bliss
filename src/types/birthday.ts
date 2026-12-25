@@ -77,6 +77,42 @@ export interface GalleryPhotoView {
   createdAt: number;
   url: string;
   caption?: string;
+  isPreset?: boolean;
+}
+
+export interface PresetGalleryPhoto {
+  id: string;
+  name: string;
+  caption?: string;
+  url: string;
+}
+
+export interface VoiceNoteRecord {
+  id: string;
+  title: string;
+  mimeType: string;
+  size: number;
+  durationSec: number;
+  createdAt: number;
+  blob: Blob;
+}
+
+export interface VoiceNoteView {
+  id: string;
+  title: string;
+  subtitle: string;
+  mimeType: string;
+  durationSec: number;
+  createdAt: number;
+  url: string;
+  isPreset?: boolean;
+}
+
+export interface PresetVoiceNote {
+  id: string;
+  title: string;
+  subtitle: string;
+  url: string;
 }
 
 export interface SharePayload {

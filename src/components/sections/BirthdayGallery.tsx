@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import {
@@ -9,6 +9,7 @@ import {
   Download,
   ImagePlus,
   Loader2,
+  Pin,
   Trash2,
   ZoomIn,
 } from "lucide-react";
@@ -21,18 +22,23 @@ import {
   saveGalleryPhoto,
   validateImageFile,
 } from "@/lib/indexed-db";
+import { PRESET_GALLERY_PHOTOS } from "@/lib/preset-media";
 import { generateProfileId } from "@/lib/birthday-utils";
-import { GalleryPhotoRecord, GalleryPhotoView } from "@/types/birthday";
+import { PresetGalleryPhoto, GalleryPhotoRecord, GalleryPhotoView } from "@/types/birthday";
 
 interface BirthdayGalleryProps {
   userName: string;
+  presetPhotos?: PresetGalleryPhoto[];
 }
 
-export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
+export function BirthdayGallery({
+  userName,
+  presetPhotos: propPresetPhotos,
+}: BirthdayGalleryProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
 
-  const [photos, setPhotos] = useState<GalleryPhotoView[]>([]);
+  const [uploadedPhotos, setUploadedPhotos] = useState<GalleryPhotoView[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [uploadStatus, setUploadStatus] = useState<{
     total: number;
@@ -41,6 +47,26 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const presetViews: GalleryPhotoView[] = useMemo(() => {
+    const source = propPresetPhotos ?? PRESET_GALLERY_PHOTOS;
+    return source.map((item, idx) => ({
+      id: item.id,
+      name: item.name,
+      caption: item.caption,
+      mimeType: "image/jpeg",
+      size: 0,
+      createdAt: idx,
+      url: item.url,
+      isPreset: true,
+    }));
+  }, [propPresetPhotos]);
+
+  // User-uploaded memories appear alongside permanent hard-coded preset memories
+  const photos = useMemo(
+    () => [...uploadedPhotos, ...presetViews],
+    [uploadedPhotos, presetViews]
+  );
 
   const revokeAllUrls = useCallback((urls: string[]) => {
     urls.forEach((url) => URL.revokeObjectURL(url));
@@ -61,15 +87,16 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
           createdAt: rec.createdAt,
           url,
           caption: rec.caption,
+          isPreset: false,
         };
       });
 
       revokeAllUrls(objectUrlsRef.current);
       objectUrlsRef.current = nextUrls;
-      setPhotos(views);
+      setUploadedPhotos(views);
     } catch {
       setErrorMessage(
-        "Unable to access your browser photo storage. Please check storage permissions."
+        "Unable to access your browser photo storage. Bundled memories are still shown below."
       );
     } finally {
       setIsLoading(false);
@@ -93,16 +120,17 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
             createdAt: rec.createdAt,
             url,
             caption: rec.caption,
+            isPreset: false,
           };
         });
         revokeAllUrls(objectUrlsRef.current);
         objectUrlsRef.current = nextUrls;
-        setPhotos(views);
+        setUploadedPhotos(views);
       })
       .catch(() => {
         if (!active) return;
         setErrorMessage(
-          "Unable to access your browser photo storage. Please check storage permissions."
+          "Unable to access your browser photo storage. Bundled memories are still shown below."
         );
       })
       .finally(() => {
@@ -173,7 +201,7 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
   const handleDeletePhoto = async (id: string) => {
     try {
       await deleteGalleryPhoto(id);
-      setPhotos((prev) => {
+      setUploadedPhotos((prev) => {
         const target = prev.find((p) => p.id === id);
         if (target) {
           URL.revokeObjectURL(target.url);
@@ -181,16 +209,9 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
             (u) => u !== target.url
           );
         }
-        const next = prev.filter((p) => p.id !== id);
-        if (lightboxIndex !== null) {
-          if (next.length === 0) {
-            setLightboxIndex(null);
-          } else if (lightboxIndex >= next.length) {
-            setLightboxIndex(next.length - 1);
-          }
-        }
-        return next;
+        return prev.filter((p) => p.id !== id);
       });
+      setLightboxIndex(null);
     } catch {
       setErrorMessage("Could not delete that photo. Please try again.");
     }
@@ -230,7 +251,7 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
         >
           <span className="inline-flex items-center gap-2 rounded-full border border-[var(--accent-lavender)]/35 bg-white/[0.05] px-4 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--accent-lavender)]">
             <Camera className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
-            Persistent Memory Vault
+            Permanent &amp; Personal Memories
           </span>
 
           <h2
@@ -241,8 +262,9 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
           </h2>
 
           <p className="mt-3 max-w-2xl text-sm text-[var(--text-secondary)] sm:text-base">
-            Upload your favorite snapshots and keep them safely stored right in
-            your browser—ready whenever you revisit.
+            Pinned keepsake memories stay forever even across dates &amp;
+            deployments, and any photos you upload remain safely saved in your
+            browser.
           </p>
 
           {/* Upload & Download Controls */}
@@ -300,7 +322,7 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
           </div>
         )}
 
-        {/* Drag & Drop / Empty State / Masonry Gallery */}
+        {/* Drag & Drop / Masonry Gallery */}
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -314,7 +336,7 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
           }}
           className={`mt-10 rounded-3xl transition ${
             isDragging
-              ? "ring-2 ring-[var(--accent-gold)] ring-offset-4 ring-offset-transparent bg-white/[0.04]"
+              ? "bg-white/[0.04] ring-2 ring-[var(--accent-gold)] ring-offset-4 ring-offset-transparent"
               : ""
           }`}
         >
@@ -358,6 +380,13 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
                   transition={{ duration: 0.35 }}
                   className="group relative break-inside-avoid overflow-hidden rounded-2xl border border-[var(--border-glow)] bg-white/[0.04] shadow-xl"
                 >
+                  {photo.isPreset && (
+                    <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1 rounded-full border border-[var(--accent-gold)]/45 bg-[#090B18]/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-gold)] backdrop-blur-md">
+                      <Pin className="h-3 w-3" />
+                      Pinned Keepsake
+                    </span>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => setLightboxIndex(index)}
@@ -377,9 +406,16 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
 
                   {/* Touch-friendly + Hover Action Bar */}
                   <figcaption className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#0B0D1D]/85 px-3.5 py-2.5 backdrop-blur-md">
-                    <span className="truncate text-xs text-white/80">
-                      {photo.name}
-                    </span>
+                    <div className="min-w-0">
+                      <span className="block truncate text-xs font-medium text-white/90">
+                        {photo.name}
+                      </span>
+                      {photo.caption && (
+                        <span className="block truncate text-[11px] text-white/55">
+                          {photo.caption}
+                        </span>
+                      )}
+                    </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button
@@ -398,14 +434,16 @@ export function BirthdayGallery({ userName }: BirthdayGalleryProps) {
                       >
                         <Download className="h-4 w-4" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeletePhoto(photo.id)}
-                        aria-label={`Delete ${photo.name}`}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-300 transition hover:bg-rose-500/30 cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {!photo.isPreset && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDeletePhoto(photo.id)}
+                          aria-label={`Delete ${photo.name}`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-300 transition hover:bg-rose-500/30 cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </figcaption>
                 </motion.figure>

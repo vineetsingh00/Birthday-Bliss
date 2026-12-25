@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, Calendar, LogOut, Save, User, X } from "lucide-react";
 import {
-  getTodayDateInputMax,
   validateDateOfBirth,
   validateFullName,
 } from "@/lib/birthday-utils";
@@ -59,18 +58,10 @@ function EditProfileDialogContent({
 }: Omit<EditProfileModalProps, "isOpen">) {
   const [fullName, setFullName] = useState(profile.fullName);
   const [dateOfBirth, setDateOfBirth] = useState(
-    profile.dateOfBirth.startsWith("--") ? "" : profile.dateOfBirth
+    profile.dateOfBirth.startsWith("--") ? "2026-12-27" : profile.dateOfBirth
   );
   const [nameError, setNameError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
-  const [maxDate, setMaxDate] = useState<string | undefined>(undefined);
-
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      setMaxDate(getTodayDateInputMax());
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,8 +118,8 @@ function EditProfileDialogContent({
           </div>
 
           <p className="mt-2 text-xs leading-relaxed text-white/65 sm:text-sm">
-            Update your name or birth date to refresh your personalized wishes,
-            cake, and countdown.
+            Update the name or celebration date (past or future). Saved photos
+            and voice notes stay intact.
           </p>
 
           <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
@@ -165,7 +156,7 @@ function EditProfileDialogContent({
                 htmlFor="edit-dob"
                 className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-[var(--accent-lavender)]"
               >
-                Date of Birth
+                Birthday / Celebration Date
               </label>
               <div className="relative">
                 <Calendar className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent-gold)]/80" />
@@ -173,7 +164,7 @@ function EditProfileDialogContent({
                   id="edit-dob"
                   type="date"
                   min="1900-01-01"
-                  max={maxDate}
+                  max="2100-12-31"
                   value={dateOfBirth}
                   onChange={(e) => {
                     setDateOfBirth(e.target.value);
@@ -205,7 +196,7 @@ function EditProfileDialogContent({
                 className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-rose-400/25 bg-rose-500/10 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20 cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>Switch / Reset Celebration Profile</span>
+                <span>Open Welcome / Login Screen</span>
               </button>
             </div>
           </form>

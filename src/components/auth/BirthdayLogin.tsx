@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Calendar, Sparkles, User, Wand2, AlertCircle } from "lucide-react";
 import {
-  getTodayDateInputMax,
+  DEFAULT_CELEBRATION_DATE,
+  DEFAULT_CELEBRATION_NAME,
   validateDateOfBirth,
   validateFullName,
 } from "@/lib/birthday-utils";
 import { AnimatedButton } from "@/components/ui/AnimatedButton";
+import { fireCelebrationConfetti } from "@/components/ui/ConfettiEffect";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import { ThemeId } from "@/types/birthday";
@@ -24,18 +26,10 @@ export function BirthdayLogin({
   onChangeTheme,
   onUnlock,
 }: BirthdayLoginProps) {
-  const [fullName, setFullName] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [fullName, setFullName] = useState(DEFAULT_CELEBRATION_NAME);
+  const [dateOfBirth, setDateOfBirth] = useState(DEFAULT_CELEBRATION_DATE);
   const [nameError, setNameError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
-  const [maxDate, setMaxDate] = useState<string | undefined>(undefined);
-
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      setMaxDate(getTodayDateInputMax());
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,8 +43,13 @@ export function BirthdayLogin({
       return;
     }
 
+    fireCelebrationConfetti();
     onUnlock(fullName.trim(), dateOfBirth);
   };
+
+  const buttonLabel = fullName.trim()
+    ? `Open ${fullName.trim()}'s Birthday Celebration`
+    : "Open Birthday Celebration";
 
   return (
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
@@ -83,32 +82,6 @@ export function BirthdayLogin({
         >
           <Wand2 className="h-7 w-7" />
         </motion.div>
-        <svg
-          viewBox="0 0 120 120"
-          className="absolute bottom-[8%] left-[6%] hidden h-24 w-24 opacity-15 md:block"
-          fill="none"
-        >
-          <ellipse
-            cx="60"
-            cy="44"
-            rx="24"
-            ry="30"
-            stroke="url(#loginBalloon)"
-            strokeWidth="2"
-          />
-          <path
-            d="M60 74 C58 88, 66 98, 58 114"
-            stroke="#F4D58D"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          <defs>
-            <linearGradient id="loginBalloon" x1="0" y1="0" x2="120" y2="120">
-              <stop offset="0%" stopColor="#FF7EB6" />
-              <stop offset="100%" stopColor="#F4D58D" />
-            </linearGradient>
-          </defs>
-        </svg>
       </div>
 
       {/* Top minimal bar with Theme Switcher */}
@@ -175,7 +148,7 @@ export function BirthdayLogin({
                   type="text"
                   autoComplete="name"
                   enterKeyHint="next"
-                  placeholder="e.g., Aarav Sharma"
+                  placeholder="e.g., Ankit"
                   value={fullName}
                   onChange={(e) => {
                     setFullName(e.target.value);
@@ -202,13 +175,13 @@ export function BirthdayLogin({
               )}
             </div>
 
-            {/* Date of Birth Field */}
+            {/* Celebration / Birth Date Field (Past or Future Supported) */}
             <div>
               <label
                 htmlFor="date-of-birth"
                 className="mb-2 block text-xs font-medium uppercase tracking-wider text-[var(--accent-lavender)]"
               >
-                Date of Birth
+                Birthday / Celebration Date
               </label>
               <div className="relative">
                 <Calendar
@@ -220,7 +193,7 @@ export function BirthdayLogin({
                   name="dateOfBirth"
                   type="date"
                   min="1900-01-01"
-                  max={maxDate}
+                  max="2100-12-31"
                   value={dateOfBirth}
                   onChange={(e) => {
                     setDateOfBirth(e.target.value);
@@ -248,15 +221,16 @@ export function BirthdayLogin({
             </div>
 
             <div className="pt-2">
-              <AnimatedButton type="submit" variant="primary" className="w-full">
-                <span>Unlock My Birthday Experience</span>
+              <AnimatedButton type="submit" variant="gold" className="w-full">
+                <span>{buttonLabel}</span>
                 <Sparkles className="h-4 w-4" />
               </AnimatedButton>
             </div>
           </form>
 
           <p className="mt-6 text-center text-xs text-white/50">
-            Your profile stays private in your browser and can be edited anytime.
+            Your saved gallery memories &amp; voice notes stay safe even when
+            you change dates.
           </p>
         </GlassCard>
       </motion.section>
